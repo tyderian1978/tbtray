@@ -1,0 +1,25 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@ --no-enable
+
+override_dh_auto_build:
+	cargo build --release --workspace
+
+override_dh_auto_install:
+	install -Dm755 target/release/tbtray-daemon debian/tbtray-daemon/usr/bin/tbtray-daemon
+	install -Dm755 target/release/tbtray-shim debian/tbtray-daemon/usr/libexec/tbtray/tbtray-shim
+	install -Dm644 packaging/tbtray-daemon.desktop debian/tbtray-daemon/usr/share/applications/tbtray-daemon.desktop
+	desktop-file-validate debian/tbtray-daemon/usr/share/applications/tbtray-daemon.desktop
+	install -Dm644 extension/icons/icon-48.png debian/tbtray-daemon/usr/share/icons/hicolor/48x48/apps/tbtray-daemon.png
+	install -Dm644 extension/icons/icon-256.png debian/tbtray-daemon/usr/share/icons/hicolor/256x256/apps/tbtray-daemon.png
+	sed "s#REPLACED_BY_INSTALL_SH#/usr/libexec/tbtray/tbtray-shim#" native-messaging/com.tbtray.shim.json \
+	    > target/com.tbtray.shim.json.packaged
+	install -Dm644 target/com.tbtray.shim.json.packaged \
+	    debian/tbtray-daemon/usr/lib/mozilla/native-messaging-hosts/com.tbtray.shim.json
+	install -Dm755 native-messaging/register-per-user-host.sh \
+	    debian/tbtray-daemon/usr/libexec/tbtray/register-native-messaging-host.sh
+	install -Dm644 "gnome-extension/window-bridge@tbtray.eu/metadata.json" \
+	    "debian/tbtray-daemon/usr/share/gnome-shell/extensions/window-bridge@tbtray.eu/metadata.json"
+	install -Dm644 "gnome-extension/window-bridge@tbtray.eu/extension.js" \
+	    "debian/tbtray-daemon/usr/share/gnome-shell/extensions/window-bridge@tbtray.eu/extension.js"

@@ -1,0 +1,28 @@
+[Unit]
+Description=tbtray system tray daemon for Thunderbird
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+# Differs from systemd/tbtray-daemon.service (the manual install.sh unit) only
+# in ExecStart: this one assumes a system package install (binary in
+# /usr/bin), so it uses a fixed absolute path instead of %h/.local/bin.
+# Shared by both the RPM and DEB packages -- debian/tbtray-daemon.user.service
+# is a symlink to this file, not a separate copy (dh_installsystemduser
+# requires that exact filename, but nothing requires its content to be
+# duplicated).
+ExecStart=/usr/bin/tbtray-daemon
+Restart=on-failure
+RestartSec=2
+# Without this, systemd's default KillMode=control-group sends a kill signal
+# to every process in the unit's cgroup whenever it stops -- including the
+# Thunderbird process this daemon spawns as its own child -- regardless of
+# what "Quit Thunderbird on Exit" is set to. That silently overrides the
+# daemon's own in-process decision about whether to quit Thunderbird.
+# KillMode=process limits signaling to the single tracked main PID (the
+# daemon itself), leaving Thunderbird's fate entirely up to the daemon's own
+# logic in tray.rs, as intended.
+KillMode=process
+
+[Install]
+WantedBy=graphical-session.target

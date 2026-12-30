@@ -1,0 +1,23 @@
+Source: tbtray-daemon
+Section: mail
+Priority: optional
+Maintainer: Tyderian <28522712+tyderian1978@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), cargo, rustc, desktop-file-utils,
+ libxkbcommon-dev
+Standards-Version: 4.7.0
+Homepage: https://github.com/tyderian1978/tbtray
+Rules-Requires-Root: no
+
+Package: tbtray-daemon
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, hicolor-icon-theme
+Description: system tray icon and unread-mail badge for Thunderbird
+ TBTray is a StatusNotifierItem system tray icon for Thunderbird: unread-count
+ badge, new-mail notifications (with pause), start/show/hide Thunderbird from
+ the tray, and closing the Thunderbird window minimizes to tray instead of
+ quitting.
+ .
+ A companion Thunderbird extension ("TbTray Bridge") is required for the
+ mail-aware features (unread count, notifications, close-to-tray) and is
+ not installed by this package; it must be installed into Thunderbird
+ separately as an .xpi. See https://github.com/tyderian1978/tbtray.

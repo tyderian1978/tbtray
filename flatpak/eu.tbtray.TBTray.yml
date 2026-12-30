@@ -1,0 +1,66 @@
+# EXPERIMENTAL: this manifest has not been built yet. See docs/PACKAGING.md.
+id: eu.tbtray.TBTray
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: tbtray-daemon
+
+finish-args:
+  # StatusNotifierItem tray icon: talk to the watcher to register. No
+  # --own-name is needed for the icon itself -- see the build-time note in
+  # the module below about ksni's disable_dbus_name(true), which makes it
+  # register under this connection's own unique name instead of trying to
+  # own an "org.kde.StatusNotifierItem-<pid>-<id>" well-known name (which a
+  # sandboxed app can't own anyway without a matching --own-name grant).
+  - --talk-name=org.kde.StatusNotifierWatcher
+
+  # KDE window-state bridge (daemon/src/kde_window.rs): calls KWin's scripting
+  # service, and owns "eu.tbtray.WindowBridge" so KWin scripts can call back.
+  - --talk-name=org.kde.KWin
+  - --own-name=eu.tbtray.WindowBridge
+
+  # Lets daemon/src/sandbox.rs use `flatpak-spawn --host` to find, launch, and
+  # signal a natively installed Thunderbird, which is otherwise invisible from
+  # the sandbox's own PID namespace. This is a very broad permission: it allows
+  # running any command on the host, so the sandbox offers little isolation.
+  - --talk-name=org.freedesktop.Flatpak
+
+  # Tells the user that the debug page opened.
+  - --talk-name=org.freedesktop.Notifications
+
+  # The debug page (daemon/src/debug_server.rs) listens on 127.0.0.1. Without
+  # this, the sandbox has its own loopback that a host browser can't reach.
+  - --share=network
+
+modules:
+  - name: tbtray
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+    build-commands:
+      # Builds have no network access, so point cargo at the crates that
+      # cargo-sources.json vendors. UNVERIFIED: check that the directory name
+      # matches flatpak-cargo-generator.py's output.
+      - mkdir -p .cargo
+      - printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "cargo-vendor"\n' > .cargo/config.toml
+      - cargo --offline build --release --workspace
+      - install -Dm755 target/release/tbtray-daemon /app/bin/tbtray-daemon
+      # Secondary binary, not this app's primary `command` -- invoked on the
+      # host as `flatpak run --command=tbtray-shim eu.tbtray.TBTray` by a
+      # small host-side wrapper script that's installed OUTSIDE this sandbox
+      # (Flatpak can't place files on the host itself) -- see
+      # flatpak/tbtray-shim-host-wrapper.sh and docs/PACKAGING.md.
+      - install -Dm755 target/release/tbtray-shim /app/bin/tbtray-shim
+      - install -Dm644 flatpak/eu.tbtray.TBTray.desktop /app/share/applications/eu.tbtray.TBTray.desktop
+      - install -Dm644 extension/icons/icon-48.png /app/share/icons/hicolor/48x48/apps/eu.tbtray.TBTray.png
+      - install -Dm644 extension/icons/icon-256.png /app/share/icons/hicolor/256x256/apps/eu.tbtray.TBTray.png
+    sources:
+      # Builds from this checkout. Use a `type: git` source for distribution.
+      - type: dir
+        path: ..
+      # Generated from Cargo.lock and not committed; see docs/PACKAGING.md.
+      # UNVERIFIED: whether the SDK provides libxkbcommon's pkg-config file,
+      # which smithay-client-toolkit needs. If not, add it as another module.
+      - cargo-sources.json

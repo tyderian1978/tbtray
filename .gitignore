@@ -1,0 +1,27 @@
+# Rust build output (Cargo.lock is intentionally tracked -- this is a binary
+# project, not a library, so pinning exact dependency versions is desired)
+/target/
+
+# Built extension artifacts (package-extension.sh / `web-ext build` output)
+/dist/
+/web-ext-artifacts/
+
+# Editor/OS cruft
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Flatpak build output (see docs/PACKAGING.md)
+/.flatpak-builder/
+/build-dir/
+/flatpak/cargo-sources.json
+
+# Debian build output
+/debian/.debhelper/
+/debian/debhelper-build-stamp
+/debian/files
+/debian/tbtray-daemon/
+/debian/*.debhelper
+/debian/*.log
+/debian/*.substvars

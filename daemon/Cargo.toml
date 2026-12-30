@@ -1,0 +1,45 @@
+[package]
+name = "tbtray-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "System tray icon and unread-mail badge for Thunderbird on Linux"
+
+[[bin]]
+name = "tbtray-daemon"
+path = "src/main.rs"
+
+[dependencies]
+tbtray-proto = { path = "../proto" }
+# "blocking" gives a synchronous facade (Handle::update etc. without .await); it
+# still pulls in tokio internally (via the default feature) to drive zbus's async
+# D-Bus connection on a background thread, but nothing in our own code needs to be
+# async or run under a tokio runtime.
+ksni = { version = "0.3", features = ["blocking"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+imageproc = "0.25"
+ab_glyph = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+log = "0.4"
+env_logger = "0.11"
+signal-hook = "0.3"
+# "clock" (default) is what gives us `Local` for rendering the pause-until
+# time in the user's own timezone rather than raw UTC.
+chrono = "0.4"
+# Minimal, no heavy-dep HTTP server -- used only for the optional local debug
+# page (state snapshot + recent log messages), not a general web framework.
+tiny_http = "0.12"
+# D-Bus for the KDE and GNOME window bridges. Already a dependency of ksni.
+zbus = "5"
+# COSMIC window bridge. Listed directly only so its types can be imported; Cargo
+# resolves it to the version cosmic-client-toolkit uses.
+cosmic-protocols = { version = "0.2", default-features = false, features = ["client"] }
+# Re-exports smithay-client-toolkit (`sctk`) and wayland-client.
+cosmic-client-toolkit = "0.2"
+# For ExtForeignToplevelHandleV1, which cosmic-client-toolkit uses but doesn't
+# re-export. Keep the version and features in step with that crate.
+wayland-protocols = { version = "0.32.9", features = ["client", "staging"] }

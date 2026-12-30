@@ -1,0 +1,15 @@
+tbtray-daemon (0.1.0) UNRELEASED; urgency=medium
+
+  * Initial packaging.
+  * Added COSMIC desktop support (daemon/src/cosmic_window.rs), mirroring
+    the existing KDE window-state tracking via cosmic-comp's native
+    zcosmic-toplevel-info/-management protocols. Adds a build dependency
+    on libxkbcommon-dev.
+  * Added GNOME desktop support: a companion "TbTray Window Bridge" GNOME
+    Shell extension (gnome-extension/window-bridge@tbtray.eu/, installed
+    system-wide by this package) exposes window minimize/focus state over
+    D-Bus, which daemon/src/gnome_window.rs polls -- matching the existing
+    KDE/COSMIC tracking. Requires a manual `gnome-extensions enable
+    window-bridge@tbtray.eu` plus a GNOME Shell restart.
+
+ -- Tyderian <28522712+tyderian1978@users.noreply.github.com>  Tue, 04 Aug 2026 12:00:00 +1000

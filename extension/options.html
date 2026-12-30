@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TbTray Bridge settings</title>
+<style>
+  body { font: 14px sans-serif; margin: 1.5em; max-width: 32em; }
+  h1 { font-size: 1.1em; }
+  h2 { font-size: 1em; margin-top: 2em; }
+  p.hint { color: #666; }
+  label.toggle { display: block; margin: 0.5em 0; }
+  label.toggle input { margin-right: 0.5em; }
+  .account { font-weight: bold; margin-top: 1em; }
+  .folder { display: block; padding: 0.15em 0; }
+  .folder input { margin-right: 0.5em; }
+  #status { color: #666; margin-top: 1em; min-height: 1.2em; }
+  button { margin-top: 1em; }
+</style>
+</head>
+<body>
+<h1>TbTray Bridge settings</h1>
+
+<h2>Behavior</h2>
+<label class="toggle">
+  <input type="checkbox" id="closeToTrayEnabled">
+  Closing the window minimizes Thunderbird, instead of quitting.
+</label>
+<p class="hint">
+  Turn this off if close-to-minimize misbehaves on your desktop, the titlebar X
+  will then quit Thunderbird normally.
+  Takes effect immediately, no restart needed.
+</p>
+
+<h2>Folders TbTray watches</h2>
+<p class="hint">
+  Checked folders count towards the tray's unread badge and trigger new-mail
+  notifications. Unchecked folders (e.g. Trash/Deleted Items, Sent, Junk) are
+  ignored entirely. Changes save immediately.
+</p>
+<div id="tree">Loading...</div>
+<button id="reset">Reset to defaults (Inbox folders only)</button>
+<div id="status"></div>
+<script src="folder-defaults.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

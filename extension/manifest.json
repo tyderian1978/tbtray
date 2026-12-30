@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "TbTray Bridge",
+  "version": "0.1.0",
+  "description": "Bridges Thunderbird to the TbTray system tray daemon",
+  "homepage_url": "https://github.com/tyderian1978/tbtray",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "tbtray@tyderian1978",
+      "strict_min_version": "153.0"
+    }
+  },
+  "permissions": [
+    "nativeMessaging",
+    "notifications",
+    "accountsRead",
+    "messagesRead",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "scripts": ["folder-defaults.js", "background.js"]
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "256": "icons/icon-256.png"
+  },
+  "experiment_apis": {
+    "windowControl": {
+      "schema": "experiments/windowControl/schema.json",
+      "parent": {
+        "scopes": ["addon_parent"],
+        "paths": [["windowControl"]],
+        "script": "experiments/windowControl/implementation.js"
+      }
+    }
+  }
+}

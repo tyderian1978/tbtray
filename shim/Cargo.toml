@@ -1,0 +1,12 @@
+[package]
+name = "tbtray-shim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Native-messaging host that connects Thunderbird to the tbtray daemon"
+
+[[bin]]
+name = "tbtray-shim"
+path = "src/main.rs"

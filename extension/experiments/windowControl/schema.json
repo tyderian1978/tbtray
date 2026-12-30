@@ -1,0 +1,66 @@
+[
+  {
+    "namespace": "windowControl",
+    "description": "Privileged window control used to implement close-to-tray, since no public WebExtension API can intercept or cancel a native window close.",
+    "functions": [
+      {
+        "name": "setCloseToTrayEnabled",
+        "type": "function",
+        "async": false,
+        "description": "Enables/disables the close-to-tray intercept live, without needing to restart Thunderbird. When disabled, closing the window quits normally.",
+        "parameters": [
+          { "name": "enabled", "type": "boolean" }
+        ]
+      },
+      {
+        "name": "setDaemonConnected",
+        "type": "function",
+        "async": false,
+        "description": "Tells the close-to-tray intercept whether a tray daemon is actually reachable right now. When not connected, closing the window quits normally instead of hiding -- otherwise a hidden window could get stuck with no way to bring it back.",
+        "parameters": [
+          { "name": "connected", "type": "boolean" }
+        ]
+      },
+      {
+        "name": "show",
+        "type": "function",
+        "async": true,
+        "description": "Restores and focuses the main Thunderbird window.",
+        "parameters": []
+      },
+      {
+        "name": "hide",
+        "type": "function",
+        "async": true,
+        "description": "Hides the main Thunderbird window to the tray.",
+        "parameters": []
+      },
+      {
+        "name": "isVisible",
+        "type": "function",
+        "async": true,
+        "description": "Returns whether the main Thunderbird window is currently visible.",
+        "parameters": []
+      },
+      {
+        "name": "setBiffAlertPref",
+        "type": "function",
+        "async": false,
+        "description": "Enables/disables Thunderbird's own built-in new-mail popup (mail.biff.show_alert), so it doesn't double up with this extension's own notification. The original value is restored on uninstall/disable.",
+        "parameters": [
+          { "name": "enabled", "type": "boolean" }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "name": "onVisibilityChanged",
+        "type": "function",
+        "description": "Fires whenever the main window's visibility actually changes, whether triggered by show()/hide() or by the close-to-tray intercept itself hiding the window on its own.",
+        "parameters": [
+          { "name": "visible", "type": "boolean" }
+        ]
+      }
+    ]
+  }
+]

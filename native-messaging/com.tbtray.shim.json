@@ -1,0 +1,7 @@
+{
+  "name": "com.tbtray.shim",
+  "description": "tbtray native messaging bridge",
+  "path": "REPLACED_BY_INSTALL_SH",
+  "type": "stdio",
+  "allowed_extensions": ["tbtray@tyderian1978"]
+}

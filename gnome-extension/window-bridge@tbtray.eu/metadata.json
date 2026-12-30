@@ -1,0 +1,8 @@
+{
+  "name": "TbTray Window Bridge",
+  "description": "Exposes a small D-Bus service (GetState/SetMinimized/Activate, matched by PID) so the tbtray Thunderbird tray daemon can track and control Thunderbird's real window minimize/focus state on GNOME. Does nothing useful without tbtray installed alongside it -- see https://github.com/tyderian1978/tbtray.",
+  "url": "https://github.com/tyderian1978/tbtray",
+  "uuid": "window-bridge@tbtray.eu",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}

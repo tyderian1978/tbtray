@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>TBTray</title>
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4aa8ff"/>
+      <stop offset="1" stop-color="#1447a8"/>
+    </linearGradient>
+    <linearGradient id="tray" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#123a86"/>
+      <stop offset="1" stop-color="#0a2459"/>
+    </linearGradient>
+    <clipPath id="round"><circle cx="128" cy="128" r="124"/></clipPath>
+  </defs>
+  <circle cx="128" cy="128" r="124" fill="url(#disc)"/>
+  <rect x="52" y="54" width="152" height="112" rx="10" fill="#ffffff"/>
+  <path d="M58 62 L128 120 L198 62" fill="none" stroke="#7d93b5" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <g clip-path="url(#round)">
+    <path d="M0 146 H78 Q86 146 89 154 Q94 168 108 168 H148 Q162 168 167 154 Q170 146 178 146 H256 V256 H0 Z" fill="url(#tray)"/>
+  </g>
+</svg>

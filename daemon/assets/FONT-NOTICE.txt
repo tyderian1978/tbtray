@@ -1,0 +1,3 @@
+badge-font.ttf is DejaVu Sans Bold from the DejaVu Fonts project
+(https://dejavu-fonts.github.io/). Its licence is in
+LICENSES/Bitstream-Vera.txt at the root of this repository.

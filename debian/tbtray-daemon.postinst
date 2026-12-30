@@ -1,0 +1,29 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    cat <<'EOF'
+
+tbtray-daemon installed. Remaining steps:
+
+1. Start the tray icon now and on every login:
+     systemctl --user enable --now tbtray-daemon.service
+
+2. If Thunderbird is installed as Mozilla's own Linux tarball (e.g. under
+   /opt/thunderbird) rather than a distro package, also run this once per
+   user -- that build doesn't reliably read this package's
+   system-wide native-messaging manifest, only a per-user one:
+     /usr/libexec/tbtray/register-native-messaging-host.sh /usr/libexec/tbtray/tbtray-shim
+
+3. Install the "TbTray Bridge" extension into Thunderbird (Add-ons and Themes
+   -> gear icon -> Install Add-on From File) -- see README.md.
+
+4. On GNOME only: for accurate Show/Hide tracking, log out and back in so that
+   GNOME Shell finds the companion extension, then enable it:
+     gnome-extensions enable window-bridge@tbtray.eu
+EOF
+fi
+
+#DEBHELPER#
+
+exit 0
