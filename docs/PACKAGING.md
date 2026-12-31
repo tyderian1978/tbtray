@@ -15,6 +15,36 @@ Use one install method per machine. `install.sh` puts a systemd unit in
 `/usr/lib/systemd/user/`. The old copy would keep running through package updates, so
 `install.sh` refuses to run if it finds the RPM, DEB, or Arch package installed.
 
+## Making a release
+
+Publishing a release on GitHub starts the
+[release workflow](../.github/workflows/release.yml). It builds and install-tests each
+package, then attaches these files to the release:
+
+- the RPM, built on Fedora 45
+- the DEB, built on Ubuntu 24.04, which also installs on Ubuntu 26.04 and Debian 13
+- the Arch package, and an `aur.tar.gz` with the files to submit to the AUR
+- `linux-x86_64.tar.gz`, with prebuilt programs and an `install.sh`, for other
+  distributions
+- `tbtray.xpi`, the Thunderbird extension
+- `SHA256SUMS`
+
+If any build fails, nothing is attached. The packages are for x86-64 and aren't signed.
+
+1. Set the new version in `Cargo.toml`, `extension/manifest.json`,
+   `packaging/rpm/tbtray-daemon.spec`, `debian/changelog`, and `packaging/arch/PKGBUILD`.
+   In the spec, also set `Release` to 1 and add a `%changelog` entry; in
+   `debian/changelog`, add an entry at the top.
+2. Update `CHANGELOG.md` and the version in this file's commands.
+3. Run `cargo check --workspace` to update `Cargo.lock`, then
+   `scripts/check-version.sh` to confirm that every file agrees.
+4. Commit and push. For a trial run that doesn't touch any release, open **Actions >
+   Release packages > Run workflow** on GitHub.
+5. Publish a release with a tag such as `v0.2.0`. Use only numbers: package formats don't
+   accept suffixes such as `-beta`. Mark it as a pre-release instead.
+
+The workflow doesn't submit to the AUR; copy the files from `aur.tar.gz` yourself.
+
 ## RPM
 
 Requires `cargo` and `rust` (1.88 or later), `rpm-build`, `systemd-rpm-macros`,

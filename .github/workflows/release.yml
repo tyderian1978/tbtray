@@ -1,0 +1,211 @@
+# Builds every package when a GitHub release is published, then attaches them to it.
+# Started by hand (Actions > Release packages > Run workflow), it builds the same files
+# from the chosen branch as a trial run and leaves the releases alone.
+name: Release packages
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  source:
+    name: Source and extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check version numbers
+        id: version
+        env:
+          # Empty in a trial run.
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(./scripts/check-version.sh ${TAG:+"$TAG"})
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Pack the source and the extension
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./package-extension.sh
+          git archive --prefix="tbtray-$VERSION/" -o "dist/tbtray-$VERSION.tar.gz" HEAD
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source
+          path: dist/tbtray-*.tar.gz
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-extension
+          path: dist/tbtray.xpi
+          if-no-files-found: error
+
+  rpm:
+    name: RPM (Fedora)
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: registry.fedoraproject.org/fedora:45
+    env:
+      VERSION: ${{ needs.source.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: source
+      - name: Install build tools
+        run: |
+          dnf -y install cargo rust rpm-build systemd-rpm-macros desktop-file-utils \
+              libxkbcommon-devel tar gzip
+      - name: Build
+        run: |
+          mkdir -p rpmbuild/SOURCES out
+          cp "tbtray-$VERSION.tar.gz" rpmbuild/SOURCES/
+          tar xf "tbtray-$VERSION.tar.gz"
+          rpmbuild --define "_topdir $PWD/rpmbuild" -bb \
+              "tbtray-$VERSION/packaging/rpm/tbtray-daemon.spec"
+          cp rpmbuild/RPMS/*/tbtray-daemon-*.rpm out/
+      - name: Test the install
+        run: |
+          dnf -y install --nogpgcheck ./out/tbtray-daemon-*.rpm
+          test -x /usr/bin/tbtray-daemon
+          test -x /usr/libexec/tbtray/tbtray-shim
+          test -s /usr/lib/systemd/user/tbtray-daemon.service
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-rpm
+          path: out/
+          if-no-files-found: error
+
+  # Built on the oldest supported release, so that the results also run on newer ones.
+  deb:
+    name: DEB and prebuilt tar.gz
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: ubuntu:24.04
+    env:
+      VERSION: ${{ needs.source.outputs.version }}
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{source,package-extension}"
+          merge-multiple: true
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential ca-certificates \
+              debhelper desktop-file-utils libxkbcommon-dev pkgconf rustup
+          rustup default stable
+      - name: Build the DEB
+        run: |
+          mkdir -p out
+          tar xf "tbtray-$VERSION.tar.gz"
+          (cd "tbtray-$VERSION" && dpkg-buildpackage -us -uc -b)
+          cp tbtray-daemon_*.deb out/
+      - name: Pack the prebuilt tar.gz
+        run: |
+          pkg="tbtray-$VERSION/debian/tbtray-daemon"
+          "tbtray-$VERSION/scripts/package-binary.sh" "$VERSION" \
+              "$pkg/usr/bin/tbtray-daemon" "$pkg/usr/libexec/tbtray/tbtray-shim" \
+              tbtray.xpi out
+      - name: Test the install
+        run: |
+          apt-get install -y --no-install-recommends ./out/tbtray-daemon_*.deb
+          test -x /usr/bin/tbtray-daemon
+          test -x /usr/libexec/tbtray/tbtray-shim
+          test -s /usr/lib/systemd/user/tbtray-daemon.service
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-deb
+          path: out/
+          if-no-files-found: error
+
+  arch:
+    name: Arch package and AUR files
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    container: archlinux:base-devel
+    env:
+      VERSION: ${{ needs.source.outputs.version }}
+      EVENT: ${{ github.event_name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: source
+      - name: Install build tools
+        run: |
+          pacman -Syu --noconfirm --needed rust desktop-file-utils libxkbcommon pkgconf \
+              hicolor-icon-theme pacman-contrib
+      - name: Build
+        run: |
+          mkdir -p out build
+          tar xf "tbtray-$VERSION.tar.gz"
+          cp "tbtray-$VERSION"/packaging/arch/* build/
+          # In a trial run there may be no release to download, so use the local archive.
+          # A release build downloads it, as AUR users will, and records its checksum.
+          if [ "$EVENT" != release ]; then cp "tbtray-$VERSION.tar.gz" build/; fi
+
+          # makepkg refuses to run as root.
+          useradd --create-home builder
+          chown -R builder build
+          cd build
+          as_builder() { runuser -u builder -- env HOME=/home/builder "$@"; }
+          if [ "$EVENT" = release ]; then as_builder updpkgsums; fi
+          as_builder makepkg --noconfirm
+          as_builder makepkg --printsrcinfo > .SRCINFO
+          cp "tbtray-daemon-$VERSION"-*.pkg.tar.zst ../out/
+          # Only a release has a checksum that is valid for the AUR.
+          if [ "$EVENT" = release ]; then
+              tar czf "../out/tbtray-daemon-$VERSION-aur.tar.gz" \
+                  PKGBUILD .SRCINFO tbtray-daemon.install
+          fi
+      - name: Test the install
+        run: |
+          pacman -U --noconfirm out/tbtray-daemon-*.pkg.tar.zst
+          test -x /usr/bin/tbtray-daemon
+          test -x /usr/lib/tbtray/tbtray-shim
+          test -s /usr/lib/systemd/user/tbtray-daemon.service
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-arch
+          path: out/
+          if-no-files-found: error
+
+  # Runs only if every build passed, so a release never gets a partial set of files.
+  publish:
+    name: Attach to the release
+    if: github.event_name == 'release'
+    needs: [rpm, deb, arch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          path: files
+          merge-multiple: true
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cd files
+          sha256sum -- * > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$TAG" --clobber -- *

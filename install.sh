@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Personal-use install: builds the two binaries, installs them to ~/.local/bin,
+# Personal-use install: builds the two binaries (or uses the ones in bin/, in the
+# prebuilt release archive), installs them to ~/.local/bin,
 # registers the native-messaging host for Thunderbird, and installs (but does
 # not by itself enable) the systemd --user unit for the tray daemon.
 #
@@ -14,7 +15,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # running, unnoticed, through later package updates.
 if { command -v rpm >/dev/null 2>&1 && rpm -q tbtray-daemon >/dev/null 2>&1; } \
     || { command -v dpkg-query >/dev/null 2>&1 \
-        && dpkg-query -W -f='${Status}' tbtray-daemon 2>/dev/null | grep -q '^install ok installed$'; } \
+        && [[ "$(dpkg-query -W -f='${Status}' tbtray-daemon 2>/dev/null)" == "install ok installed" ]]; } \
     || { command -v pacman >/dev/null 2>&1 && pacman -Q tbtray-daemon >/dev/null 2>&1; }; then
     cat <<'EOF' >&2
 ERROR: tbtray-daemon is already installed as a system package. Installing a second
@@ -32,13 +33,22 @@ fi
 BIN_DIR="$HOME/.local/bin"
 SYSTEMD_USER_DIR="$HOME/.config/systemd/user"
 
-echo "==> Building release binaries"
-cargo build --workspace --release
+# scripts/package-binary.sh puts prebuilt binaries and the .xpi here.
+if [[ -x bin/tbtray-daemon && -x bin/tbtray-shim ]]; then
+    PREBUILT=1
+    BUILD_DIR="bin"
+    XPI="tbtray.xpi"
+else
+    BUILD_DIR="target/release"
+    XPI="dist/tbtray.xpi"
+    echo "==> Building release binaries"
+    cargo build --workspace --release
+fi
 
 echo "==> Installing binaries to $BIN_DIR"
 mkdir -p "$BIN_DIR"
-install -m 755 target/release/tbtray-daemon "$BIN_DIR/tbtray-daemon"
-install -m 755 target/release/tbtray-shim "$BIN_DIR/tbtray-shim"
+install -m 755 "$BUILD_DIR/tbtray-daemon" "$BIN_DIR/tbtray-daemon"
+install -m 755 "$BUILD_DIR/tbtray-shim" "$BIN_DIR/tbtray-shim"
 
 echo "==> Installing native messaging host manifest"
 ./native-messaging/register-per-user-host.sh "$BIN_DIR/tbtray-shim"
@@ -61,8 +71,10 @@ if [[ ":${XDG_CURRENT_DESKTOP:-}:" == *:GNOME:* ]] || [[ ":${XDG_CURRENT_DESKTOP
     GNOME_EXT_INSTALLED=1
 fi
 
-echo "==> Building the extension .xpi"
-./package-extension.sh
+if [[ -z "${PREBUILT:-}" ]]; then
+    echo "==> Building the extension .xpi"
+    ./package-extension.sh
+fi
 
 if command -v flatpak >/dev/null 2>&1 && flatpak info org.mozilla.Thunderbird >/dev/null 2>&1 \
     && ! command -v thunderbird >/dev/null 2>&1; then
@@ -78,7 +90,7 @@ mail-aware features will not function.
 EOF
 fi
 
-cat <<'EOF'
+cat <<EOF
 
 Done. Remaining manual steps:
 
@@ -88,8 +100,8 @@ Done. Remaining manual steps:
    own Settings -> "Autostart on Login".)
 
 2. In Thunderbird: Add-ons and Themes -> gear icon -> "Install Add-on From File"
-   -> point it at dist/tbtray.xpi (or use `web-ext run --target
-   thunderbird-desktop -s extension/` for a temporary install while developing).
+   -> point it at $XPI (or use \`web-ext run --target
+   thunderbird-desktop -s extension/\` for a temporary install while developing).
 
 3. Right-click the tray icon to confirm the menu works, then send yourself a
    test email to confirm the unread badge and notifications.

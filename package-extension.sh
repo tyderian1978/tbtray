@@ -20,8 +20,8 @@ command -v zip >/dev/null 2>&1 || {
     exit 1
 }
 
-rm -rf "$OUT_DIR"
 mkdir -p "$OUT_DIR"
+rm -f "$OUT_FILE"
 
 # cd into extension/ first so paths inside the archive are relative to it
 # (manifest.json at the root), not prefixed with "extension/".

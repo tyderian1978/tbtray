@@ -52,8 +52,12 @@ at `dist/tbtray.xpi`. Then:
 2. In Thunderbird, open **Add-ons and Themes**, click the gear icon, choose
    **Install Add-on From File**, and select `dist/tbtray.xpi`.
 
-To build a package instead (RPM, DEB, Arch, or Flatpak), see
-[docs/PACKAGING.md](docs/PACKAGING.md). Use only one method per machine: a copy
+Some [releases](https://github.com/tyderian1978/tbtray/releases) include ready-made
+packages: an RPM for Fedora, a DEB for Debian and Ubuntu, an Arch package, and a prebuilt
+`linux-x86_64.tar.gz` with its own `install.sh` for other distributions. After installing
+a package, follow
+[these steps](docs/PACKAGING.md#after-installing-the-rpm-deb-or-arch-package). To build
+one yourself, including a Flatpak, see [docs/PACKAGING.md](docs/PACKAGING.md). Use only one method per machine: a copy
 installed by `install.sh` overrides a packaged one.
 
 ### GNOME setup
