@@ -12,4 +12,4 @@ First public version.
 - Accurate window tracking on KDE Plasma, GNOME (through a companion Shell
   extension), and COSMIC
 - Optional local debug page
-- Install script and RPM packaging, plus experimental DEB and Flatpak packaging
+- Install script, and packaging for RPM, DEB, Arch, and Flatpak

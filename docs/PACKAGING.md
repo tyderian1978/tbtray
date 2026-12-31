@@ -1,26 +1,31 @@
 # Packaging
 
-| Format | Status |
-|---|---|
-| RPM | Built, installed, and in use on Fedora KDE |
-| DEB | Experimental: never built or installed |
-| Flatpak | Experimental: never built |
+| Format | Built and installed on | Used on a real desktop |
+|---|---|---|
+| RPM | Fedora 45, openSUSE Tumbleweed | Yes, Fedora KDE |
+| DEB | Debian 13, Ubuntu 24.04 and 26.04 | Not yet |
+| Arch | Arch Linux | Not yet |
+| Flatpak | Fedora 45 | Not yet |
+
+Apart from Fedora KDE, these were tested in containers. That shows that the package
+builds, installs, and starts, but not that the tray icon works.
 
 Use one install method per machine. `install.sh` puts a systemd unit in
 `~/.config/systemd/user/`, which always overrides a package's unit in
 `/usr/lib/systemd/user/`. The old copy would keep running through package updates, so
-`install.sh` refuses to run if it finds the RPM or DEB installed.
+`install.sh` refuses to run if it finds the RPM, DEB, or Arch package installed.
 
 ## RPM
 
-Requires `cargo`, `rust`, `systemd-rpm-macros`, `desktop-file-utils`, and
-`libxkbcommon-devel`. The build downloads crates, so it needs network access and won't
+Requires `cargo` and `rust` (1.88 or later), `rpm-build`, `systemd-rpm-macros`,
+`desktop-file-utils`, and `libxkbcommon-devel`. The same recipe works on Fedora and
+openSUSE. The build downloads crates, so it needs network access and won't
 work in an isolated mock or COPR build. From the repository root:
 
 ```sh
 mkdir -p ~/rpmbuild/SOURCES
 git archive --prefix=tbtray-0.1.0/ -o ~/rpmbuild/SOURCES/tbtray-0.1.0.tar.gz HEAD
-rpmbuild -bb packaging/rpm/tbtray-daemon.spec
+rpmbuild --define "_topdir $HOME/rpmbuild" -bb packaging/rpm/tbtray-daemon.spec
 ```
 
 `git archive` packages the last commit, so commit your changes first.
@@ -46,14 +51,49 @@ systemctl --user restart tbtray-daemon.service
 
 ## DEB
 
-Requires `debhelper` (compat level 13), `cargo`, `rustc`, `desktop-file-utils`, and
-`libxkbcommon-dev`. From the repository root:
+On Ubuntu 26.04, or any release with Rust 1.88 or later:
+
+```sh
+sudo apt install build-essential debhelper cargo rustc desktop-file-utils libxkbcommon-dev pkgconf
+```
+
+Debian 13 and Ubuntu 24.04 have an older default Rust, so use `rustup` there:
+
+```sh
+sudo apt install build-essential debhelper rustup desktop-file-utils libxkbcommon-dev pkgconf
+rustup default stable
+```
+
+Then build and install from the repository root. The package is written to the parent
+directory:
 
 ```sh
 dpkg-buildpackage -us -uc -b
+sudo apt install ../tbtray-daemon_0.1.0_*.deb
 ```
 
-## After installing the RPM or DEB
+A package needs a glibc at least as new as the one it was built with. To share one
+package between releases, build it on the oldest.
+
+## Arch
+
+Requires `base-devel`; `makepkg -s` installs the rest. The recipe isn't on the AUR yet.
+From the repository root:
+
+```sh
+git archive --prefix=tbtray-0.1.0/ -o packaging/arch/tbtray-0.1.0.tar.gz HEAD
+cd packaging/arch
+makepkg -si
+```
+
+`makepkg` uses the archive you just made. Without one, it downloads the matching GitHub
+release, which doesn't exist yet.
+
+To publish on the AUR, once `v0.1.0` is tagged on GitHub: delete the local archive, run
+`updpkgsums` to fill in the checksum, run `makepkg --printsrcinfo > .SRCINFO`, and push
+`PKGBUILD`, `.SRCINFO`, and `tbtray-daemon.install` to the AUR repository.
+
+## After installing the RPM, DEB, or Arch package
 
 The packages don't start the daemon or install the Thunderbird extension.
 
@@ -70,6 +110,8 @@ The packages don't start the daemon or install the Thunderbird extension.
    /usr/libexec/tbtray/register-native-messaging-host.sh /usr/libexec/tbtray/tbtray-shim
    ```
 
+   On Arch, use `/usr/lib/tbtray/` in both paths.
+
 3. Build the extension with `./package-extension.sh` and install `dist/tbtray.xpi` in
    Thunderbird.
 4. On GNOME, enable the [Shell extensions](../README.md#gnome-setup). The packages
@@ -80,16 +122,20 @@ The packages don't start the daemon or install the Thunderbird extension.
 This packages the *daemon*, for use with a natively installed Thunderbird. Flatpak
 Thunderbird has [its own limitations](../README.md#known-limitations).
 
-Not yet verified:
+Not yet tested: the tray icon, and the connection to Thunderbird, from inside the
+sandbox.
 
-- the vendored-crate setup in the manifest
-- whether the SDK provides libxkbcommon's `pkg-config` file
-- the tray icon from inside the sandbox
+First install the SDK:
 
-To try it, get `flatpak-cargo-generator.py` from
+```sh
+flatpak install flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 \
+    org.freedesktop.Sdk.Extension.rust-stable//25.08
+```
+
+Then get `flatpak-cargo-generator.py` from
 [flatpak-builder-tools](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo)
-and follow its instructions for installing its dependencies. Then, from the repository
-root:
+and follow its instructions for installing its dependencies. Finally, from the
+repository root:
 
 ```sh
 python3 flatpak-cargo-generator.py Cargo.lock -o flatpak/cargo-sources.json
@@ -106,7 +152,7 @@ A Flatpak can't install files on the host, so two steps are manual:
 
 # Start at login
 mkdir -p ~/.config/autostart
-cp flatpak/eu.tbtray.TBTray.desktop ~/.config/autostart/
+cp ~/.local/share/flatpak/exports/share/applications/eu.tbtray.TBTray.desktop ~/.config/autostart/
 ```
 
 ### Permissions

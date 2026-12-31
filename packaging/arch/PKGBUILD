@@ -1,0 +1,74 @@
+# Maintainer: Tyderian <28522712+tyderian1978@users.noreply.github.com>
+#
+# Builds from a tagged GitHub release, or from a local archive of the same name
+# placed next to this file. See docs/PACKAGING.md.
+
+pkgname=tbtray-daemon
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='System tray icon and unread-mail badge for Thunderbird'
+arch=('x86_64' 'aarch64')
+url='https://github.com/tyderian1978/tbtray'
+# The daemon embeds DejaVu Sans Bold (Bitstream-Vera).
+license=('GPL-3.0-or-later AND Bitstream-Vera')
+depends=('glibc' 'libgcc' 'bash' 'hicolor-icon-theme')
+makedepends=('cargo' 'desktop-file-utils' 'libxkbcommon' 'pkgconf')
+optdepends=(
+    'thunderbird: the mail client this controls'
+    'xdg-utils: open the debug window in a browser'
+)
+install=$pkgname.install
+source=("tbtray-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# Run updpkgsums once the release is tagged, before publishing to the AUR.
+sha256sums=('SKIP')
+
+prepare() {
+    cd "tbtray-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+}
+
+build() {
+    cd "tbtray-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo build --frozen --release --workspace
+}
+
+check() {
+    cd "tbtray-$pkgver"
+    export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target
+    cargo test --frozen --release --workspace
+}
+
+package() {
+    cd "tbtray-$pkgver"
+    # Arch has no /usr/libexec; helpers go in a subdirectory of /usr/lib.
+    local helpers=/usr/lib/tbtray
+    local gnome_ext=gnome-extension/window-bridge@tbtray.eu
+
+    install -Dm755 target/release/tbtray-daemon -t "$pkgdir/usr/bin/"
+    install -Dm755 target/release/tbtray-shim -t "$pkgdir$helpers/"
+    install -Dm755 native-messaging/register-per-user-host.sh \
+        "$pkgdir$helpers/register-native-messaging-host.sh"
+
+    install -Dm644 packaging/tbtray-daemon.service -t "$pkgdir/usr/lib/systemd/user/"
+
+    desktop-file-validate packaging/tbtray-daemon.desktop
+    install -Dm644 packaging/tbtray-daemon.desktop -t "$pkgdir/usr/share/applications/"
+    local size
+    for size in 48 256; do
+        install -Dm644 "extension/icons/icon-$size.png" \
+            "$pkgdir/usr/share/icons/hicolor/${size}x$size/apps/tbtray-daemon.png"
+    done
+
+    install -dm755 "$pkgdir/usr/lib/mozilla/native-messaging-hosts"
+    sed "s#REPLACED_BY_INSTALL_SH#$helpers/tbtray-shim#" native-messaging/com.tbtray.shim.json \
+        > "$pkgdir/usr/lib/mozilla/native-messaging-hosts/com.tbtray.shim.json"
+
+    install -Dm644 "$gnome_ext/metadata.json" "$gnome_ext/extension.js" \
+        -t "$pkgdir/usr/share/gnome-shell/extensions/window-bridge@tbtray.eu/"
+
+    install -Dm644 LICENSES/Bitstream-Vera.txt THIRD-PARTY-NOTICES.md \
+        -t "$pkgdir/usr/share/licenses/$pkgname/"
+    install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname/"
+}

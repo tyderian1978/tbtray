@@ -1,4 +1,4 @@
-# EXPERIMENTAL: this manifest has not been built yet. See docs/PACKAGING.md.
+# Builds, but not yet tested on a real desktop. See docs/PACKAGING.md.
 id: eu.tbtray.TBTray
 runtime: org.freedesktop.Platform
 runtime-version: "25.08"
@@ -39,12 +39,11 @@ modules:
     buildsystem: simple
     build-options:
       append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        # Builds have no network access. cargo-sources.json puts the crates, and
+        # the cargo config that points at them, in this directory.
+        CARGO_HOME: /run/build/tbtray/cargo
     build-commands:
-      # Builds have no network access, so point cargo at the crates that
-      # cargo-sources.json vendors. UNVERIFIED: check that the directory name
-      # matches flatpak-cargo-generator.py's output.
-      - mkdir -p .cargo
-      - printf '[source.crates-io]\nreplace-with = "vendored-sources"\n[source.vendored-sources]\ndirectory = "cargo-vendor"\n' > .cargo/config.toml
       - cargo --offline build --release --workspace
       - install -Dm755 target/release/tbtray-daemon /app/bin/tbtray-daemon
       # Secondary binary, not this app's primary `command` -- invoked on the
@@ -60,7 +59,11 @@ modules:
       # Builds from this checkout. Use a `type: git` source for distribution.
       - type: dir
         path: ..
+        skip:
+          - .git
+          - .flatpak-builder
+          - build-dir
+          - dist
+          - target
       # Generated from Cargo.lock and not committed; see docs/PACKAGING.md.
-      # UNVERIFIED: whether the SDK provides libxkbcommon's pkg-config file,
-      # which smithay-client-toolkit needs. If not, add it as another module.
       - cargo-sources.json

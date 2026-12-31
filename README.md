@@ -2,6 +2,9 @@
 
 A system tray icon for Thunderbird on Linux, made for Wayland desktops.
 
+> **Early development.** tbtray is a 0.1 pre-release, used daily on one desktop (KDE
+> Plasma on Fedora). Expect rough edges, and settings that may change between versions.
+
 - Shows your unread count as a badge on the tray icon.
 - Closing the Thunderbird window minimizes it instead of quitting.
 - Click the icon to show or hide Thunderbird, or to start it if it isn't running.
@@ -49,7 +52,7 @@ at `dist/tbtray.xpi`. Then:
 2. In Thunderbird, open **Add-ons and Themes**, click the gear icon, choose
    **Install Add-on From File**, and select `dist/tbtray.xpi`.
 
-To install an RPM instead, or to try the experimental DEB and Flatpak packaging, see
+To build a package instead (RPM, DEB, Arch, or Flatpak), see
 [docs/PACKAGING.md](docs/PACKAGING.md). Use only one method per machine: a copy
 installed by `install.sh` overrides a packaged one.
 
@@ -100,6 +103,8 @@ tbtray exits. It can show folder names, so check it before sharing it.
   ```sh
   /usr/libexec/tbtray/register-native-messaging-host.sh /usr/libexec/tbtray/tbtray-shim
   ```
+
+  On Arch, use `/usr/lib/tbtray/` in both paths.
 
 **The tray icon doesn't appear.** Check the daemon with
 `systemctl --user status tbtray-daemon`. On GNOME, check the AppIndicator extension.

@@ -17,6 +17,12 @@
 /build-dir/
 /flatpak/cargo-sources.json
 
+# Arch build output
+/packaging/arch/pkg/
+/packaging/arch/src/
+/packaging/arch/*.tar.gz
+/packaging/arch/*.pkg.tar.*
+
 # Debian build output
 /debian/.debhelper/
 /debian/debhelper-build-stamp

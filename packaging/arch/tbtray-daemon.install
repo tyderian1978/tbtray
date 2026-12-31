@@ -1,0 +1,20 @@
+post_install() {
+    cat <<'MSG'
+
+tbtray-daemon installed. Remaining steps:
+
+1. Start the tray icon now and on every login:
+     systemctl --user enable --now tbtray-daemon.service
+
+2. If you use Mozilla's own Thunderbird download rather than the Arch package,
+   also run this once per user:
+     /usr/lib/tbtray/register-native-messaging-host.sh /usr/lib/tbtray/tbtray-shim
+
+3. Install the "TbTray Bridge" extension into Thunderbird (Add-ons and Themes
+   -> gear icon -> Install Add-on From File) -- see README.md.
+
+4. On GNOME only: for accurate Show/Hide tracking, log out and back in so that
+   GNOME Shell finds the companion extension, then enable it:
+     gnome-extensions enable window-bridge@tbtray.eu
+MSG
+}

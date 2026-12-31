@@ -14,15 +14,17 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 # running, unnoticed, through later package updates.
 if { command -v rpm >/dev/null 2>&1 && rpm -q tbtray-daemon >/dev/null 2>&1; } \
     || { command -v dpkg-query >/dev/null 2>&1 \
-        && dpkg-query -W -f='${Status}' tbtray-daemon 2>/dev/null | grep -q '^install ok installed$'; }; then
+        && dpkg-query -W -f='${Status}' tbtray-daemon 2>/dev/null | grep -q '^install ok installed$'; } \
+    || { command -v pacman >/dev/null 2>&1 && pacman -Q tbtray-daemon >/dev/null 2>&1; }; then
     cat <<'EOF' >&2
 ERROR: tbtray-daemon is already installed as a system package. Installing a second
 copy under ~/.local would silently override it, including after package updates.
 
 Pick one install method for this machine:
   - To keep the package: nothing more to do here.
-  - To use install.sh instead: remove the package first (`sudo dnf remove
-    tbtray-daemon` or `sudo apt remove tbtray-daemon`), then re-run this script.
+  - To use install.sh instead: remove the package first (`sudo dnf remove`,
+    `sudo apt remove`, `sudo zypper remove` or `sudo pacman -R`, followed by
+    tbtray-daemon), then re-run this script.
 EOF
     exit 1
 fi

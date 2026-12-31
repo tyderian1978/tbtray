@@ -2,7 +2,7 @@
 Type=Application
 Name=TBTray
 Comment=System tray icon for Thunderbird: new-mail notifications, unread count, minimize to tray
-Exec=eu.tbtray.TBTray
+Exec=tbtray-daemon
 Icon=eu.tbtray.TBTray
 Categories=Utility;
 Terminal=false

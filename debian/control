@@ -2,8 +2,8 @@ Source: tbtray-daemon
 Section: mail
 Priority: optional
 Maintainer: Tyderian <28522712+tyderian1978@users.noreply.github.com>
-Build-Depends: debhelper-compat (= 13), cargo, rustc, desktop-file-utils,
- libxkbcommon-dev
+Build-Depends: debhelper-compat (= 13), cargo (>= 1.88) | rustup,
+ rustc (>= 1.88) | rustup, desktop-file-utils, libxkbcommon-dev, pkgconf
 Standards-Version: 4.7.0
 Homepage: https://github.com/tyderian1978/tbtray
 Rules-Requires-Root: no

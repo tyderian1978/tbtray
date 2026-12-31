@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Registers the tbtray native-messaging host in the per-user directories
 # Thunderbird reads, regardless of how tbtray-daemon itself was installed
-# (install.sh, RPM, DEB, or Flatpak) or how Thunderbird itself was installed.
+# (install.sh, RPM, DEB, Arch, or Flatpak) or how Thunderbird itself was installed.
 #
 # Needed in addition to the system-wide manifest the packages install: Mozilla's
 # official Linux tarball build of Thunderbird doesn't reliably read the
