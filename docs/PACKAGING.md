@@ -87,9 +87,9 @@ makepkg -si
 ```
 
 `makepkg` uses the archive you just made. Without one, it downloads the matching GitHub
-release, which doesn't exist yet.
+release.
 
-To publish on the AUR, once `v0.1.0` is tagged on GitHub: delete the local archive, run
+To publish a tagged release on the AUR: delete the local archive, run
 `updpkgsums` to fill in the checksum, run `makepkg --printsrcinfo > .SRCINFO`, and push
 `PKGBUILD`, `.SRCINFO`, and `tbtray-daemon.install` to the AUR repository.
 
